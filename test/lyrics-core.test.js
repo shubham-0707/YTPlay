@@ -7,7 +7,7 @@ const {
   extractVideoId,
   makeTrackKey,
   resolveTrackVideoId,
-} = require("../lyrics-core.js");
+} = require("../src/lyrics-core.js");
 
 const TRACK_A = makeTrackKey({ videoId: "track_A123", title: "Song A", artist: "Artist A" });
 const TRACK_B = makeTrackKey({ videoId: "track_B456", title: "Song B", artist: "Artist B" });
@@ -274,7 +274,7 @@ test("old metadata cannot claim a new unassigned source epoch", () => {
 });
 
 test('supports short lyrics, repeated timestamps and whole-second tags in playback order', () => {
-  const { parseLRC } = require('../lyrics-core.js');
+  const { parseLRC } = require('../src/lyrics-core.js');
   assert.deepEqual(parseLRC('[ar:Artist]\r\n[00:30.125][00:04] chorus\r\n[00:05.4] verse\n[00:06]'), [
     { time: 4, text: 'chorus' }, { time: 5.4, text: 'verse' }, { time: 30.125, text: 'chorus' },
   ]);

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createHandler, normalize, defaults } = require('../shortcuts');
+const { createHandler, normalize, defaults } = require('../src/shortcuts');
 function fixture() {
   const events = [], timers = new Set();
   const handler = createHandler(n=>events.push(['seek',n]), n=>events.push(['track',n]),

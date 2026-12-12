@@ -1,0 +1,94 @@
+name: Create GitHub Release
+run-name: Release from main (${{ inputs.bump }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the current version should increase?
+        required: true
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ytplay-manual-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Require main
+        run: '[[ "$GITHUB_REF" == refs/heads/main ]] || { echo "Select main in Run workflow"; exit 1; }'
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Prepare local version commit and tag
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version=$(node scripts/bump-version.js "$BUMP")
+          tag="v$version"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- manifest.json package.json
+          git commit -m "Release YTPlay $tag"
+          git tag "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Collect commits through the selected main HEAD
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          previous=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq 'add | map(select(.draft == false and .prerelease == false)) | max_by(.published_at) | .tag_name // ""')
+          node scripts/release-notes.js "$TAG" "$previous" "$GITHUB_SHA" > release-notes.md
+      - run: npm test
+      - run: npm run package:store
+      - name: Save tested release files
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: |
+            dist/YTPlay-*.zip
+            release-notes.md
+          if-no-files-found: error
+      - name: Push main and the tag together, without overwriting newer commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh auth setup-git
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+
+  publish:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-files
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          asset="dist/YTPlay-${TAG#v}.zip"
+          unzip -tq "$asset"
+          gh release create "$TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "YTPlay $TAG" --notes-file release-notes.md

@@ -23,7 +23,7 @@ Soundtrack: “Happy Beats / Business Moves, Vol. 12” by [Sascha Ende](https:/
 
 **For precise 5-second seeking:** Click the **YTPlay** extension icon, set **Seek distance** to **5 sec** using the slider or number field, turn off **Double-tap to change tracks**, and click **Save settings**. Three quick right-arrow taps now seek forward 15 seconds instead of changing songs. You can also reach this panel through **Extension options**. Saving applies the change to open YouTube Music tabs; no refresh is needed.
 
-![YTPlay settings with a five-second seek distance and double-tap track switching turned off](docs/playback-shortcuts.png)
+![YTPlay settings with a five-second seek distance and double-tap track switching turned off](assets/images/playback-shortcuts.png)
 
 ## Lyrics
 

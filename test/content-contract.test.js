@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const source = fs.readFileSync(path.resolve(__dirname, "..", "content.js"), "utf8");
+const source = fs.readFileSync(path.resolve(__dirname, "..", "src/content.js"), "utf8");
 
 test("always applies large bold styling to YouTube Music native lyrics", () => {
   assert.match(source, /ytmusic-description-shelf-renderer \.description[\s\S]*?font-size: 26px !important;/);

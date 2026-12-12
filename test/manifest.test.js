@@ -14,7 +14,7 @@ test("loads the lyrics core before the content script and references existing fi
   ).includes("*://music.youtube.com/*"));
 
   assert.ok(musicScript, "music.youtube.com content script entry is missing");
-  assert.deepEqual(musicScript.js, ["shortcuts.js", "lyrics-core.js", "content.js"]);
+  assert.deepEqual(musicScript.js, ["src/shortcuts.js", "src/lyrics-core.js", "src/content.js"]);
 
   for (const filename of musicScript.js) {
     assert.equal(fs.existsSync(path.join(projectRoot, filename)), true, `${filename} does not exist`);

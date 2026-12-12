@@ -16,9 +16,9 @@
         "*://music.youtube.com/*"
       ],
       "js": [
-        "shortcuts.js",
-        "lyrics-core.js",
-        "content.js"
+        "src/shortcuts.js",
+        "src/lyrics-core.js",
+        "src/content.js"
       ],
       "run_at": "document_idle"
     },
@@ -27,16 +27,16 @@
         "*://music.youtube.com/*"
       ],
       "js": [
-        "player-identity.js"
+        "src/player-identity.js"
       ],
       "world": "MAIN",
       "run_at": "document_start"
     }
   ],
   "icons": {
-    "16": "icon16.png",
-    "48": "icon48.png",
-    "128": "icon128.png"
+    "16": "assets/images/icon16.png",
+    "48": "assets/images/icon48.png",
+    "128": "assets/images/icon128.png"
   },
   "options_ui": {
     "page": "options/index.html",
