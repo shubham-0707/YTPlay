@@ -2,6 +2,14 @@
 
 YTPlay is a Chrome extension for the [YouTube Music web player](https://music.youtube.com). Seek with the arrow keys without focusing the progress bar, follow lyrics as a song plays, or press **M** to search by voice.
 
+## See YTPlay in action
+
+[![Watch the 25-second YTPlay demo](docs/ytplay-demo-cover.jpg)](docs/ytplay-demo.mp4)
+
+[Watch the demo (25 seconds, MP4)](docs/ytplay-demo.mp4) to see arrow-key seeking, synced lyrics, and a voice search for “Supreme Leader” that lands on the matching song.
+
+Soundtrack: “Happy Beats / Business Moves, Vol. 12” by [Sascha Ende](https://ende.app), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The excerpt was trimmed, adjusted in volume, and faded.
+
 ## Playback shortcuts
 
 **New in 3.1.0:** You can choose how far each arrow press seeks and, independently, whether a double-tap changes tracks. The defaults are unchanged: **10 seconds** per press and **double-tap track switching on**.
