@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YTPlay",
   "description": "Adjustable arrow-key seeking, optional double-tap track switching, synced lyrics, and multilingual voice search for YouTube Music.",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "permissions": [
     "storage"
   ],
