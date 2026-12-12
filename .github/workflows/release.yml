@@ -53,8 +53,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          previous=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq 'add | map(select(.draft == false and .prerelease == false)) | max_by(.published_at) | .tag_name // ""')
+          set -o pipefail
+          previous=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -rs 'add // [] | map(select(.draft == false and .prerelease == false)) | max_by(.published_at) | .tag_name // ""')
           node scripts/release-notes.js "$TAG" "$previous" "$GITHUB_SHA" > release-notes.md
       - run: npm test
       - run: npm run package:store
