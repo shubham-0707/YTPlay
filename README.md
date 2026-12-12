@@ -54,25 +54,6 @@ While the microphone is open:
 - **Lyrics:** YTPlay sends the track title and artist to `lrclib.net` to find lyrics. The player identity and clock used for highlighting and seeking are read on the page.
 - **Voice search:** Recognition uses the browser’s Web Speech API. When Hinglish transliteration is needed, the recognized text is sent to `translate.googleapis.com`. The resulting search runs on YouTube Music.
 
-## Test and package
-
-From the repository root, with Node.js (CI uses 24), npm, and Python 3.8+:
-
-```sh
-npm test               # Run the Node tests; no npm install required
-npm run package:store  # Build dist/YTPlay-<manifest version>.zip
-```
-
-For a playback smoke test, save a 5-second seek distance with double-tap off and tap each arrow several times. Then open Lyrics on a song with timestamps, let it advance to the next song, and try a manual skip. Check that the **audio position** does not jump on its own and that clicking an in-range lyric seeks within the current song.
-
-The [GitHub Actions workflow](.github/workflows/store-zip.yml) is configured to run the tests and package the ZIP on pushes to `main` or via **Run workflow**. Download the ZIP from the successful run’s **Artifacts** section. For a new release, keep `version` in `manifest.json` and `package.json` in sync. **Packaging does not upload to or publish on the Chrome Web Store.**
-
-### Verify a GitHub build
-
-1. Open **Actions → Build Chrome Web Store ZIP** and select the run for your commit on `main`. To repeat the test without changing code, choose **Run workflow → main**.
-2. Check that the tests, packaging step, and artifact upload all pass. Download `YTPlay-3.1.0.zip` (or the filename matching the manifest version) from **Artifacts**.
-3. Extract the ZIP into a fresh folder and load that folder as an unpacked extension. The manifest belongs at the archive root. Test both a manual skip and an automatic song change before submitting the ZIP yourself.
-
 ## License
 
 [MIT](LICENSE)
