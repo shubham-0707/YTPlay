@@ -34,9 +34,9 @@ test("a lyric click retries guarded session binding before it seeks", () => {
     source.indexOf("overlay.appendChild(div)")
   );
   assert.match(clickHandler, /maybeConfirmMediaSession\(\)/);
-  assert.match(clickHandler, /media\.currentTime =/);
+  assert.doesNotMatch(clickHandler, /media\.currentTime =|media\.play\(/);
   assert.ok(
-    clickHandler.indexOf("maybeConfirmMediaSession()") < clickHandler.indexOf("media.currentTime ="),
+    clickHandler.indexOf("maybeConfirmMediaSession()") < clickHandler.indexOf("ytplay:seek-line"),
     "session recovery must happen before seeking"
   );
 });

@@ -14,7 +14,7 @@ test("loads the lyrics core before the content script and references existing fi
   ).includes("*://music.youtube.com/*"));
 
   assert.ok(musicScript, "music.youtube.com content script entry is missing");
-  assert.deepEqual(musicScript.js, ["lyrics-core.js", "content.js"]);
+  assert.deepEqual(musicScript.js, ["shortcuts.js", "lyrics-core.js", "content.js"]);
 
   for (const filename of musicScript.js) {
     assert.equal(fs.existsSync(path.join(projectRoot, filename)), true, `${filename} does not exist`);
@@ -23,5 +23,8 @@ test("loads the lyrics core before the content script and references existing fi
 
 test("declares the external lyric provider used by the content script", () => {
   assert.ok(manifest.host_permissions.includes("https://lrclib.net/*"));
-  assert.equal(manifest.version, "3.0.3");
+});
+
+test("uses the same version for the extension and the release package", () => {
+  assert.equal(manifest.version, require("../package.json").version);
 });

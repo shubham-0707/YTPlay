@@ -1,27 +1,31 @@
 /**
- * YT Music Arrow Shortcuts v3.0.3
- *
- * Right Arrow x1  → seek forward 10s
- * Right Arrow x2  → next track
- * Left Arrow x1   → seek backward 10s
- * Left Arrow x2   → previous track
- * Up Arrow        → volume up 5%
- * Down Arrow      → volume down 5%
- * 'M' key         → voice search (multilingual)
+ * YTPlay — YouTube Music playback shortcuts, voice search, and synced lyrics.
+ * Left/right seek by the saved step; double-tap track changes are optional.
+ * See shortcuts.js for defaults and README.md for the full shortcut list.
  */
 
 (() => {
   "use strict";
 
-  const DOUBLE_TAP_WINDOW_MS = 300;
-  const SEEK_SECONDS = 10;
   const VOLUME_STEP = 5;
   const SILENCE_TIMEOUT_MS = 1000;
 
-  let lastRightTime = 0;
-  let lastLeftTime = 0;
-  let rightTimer = null;
-  let leftTimer = null;
+  const arrows = YTPlayShortcuts.createHandler(
+    seconds => seconds > 0 ? seekForward(seconds) : seekBackward(-seconds),
+    direction => direction > 0 ? nextTrack() : previousTrack()
+  );
+  const storage = globalThis.chrome?.storage;
+  if (storage) {
+    let changed = false;
+    storage.onChanged.addListener((changes, area) => {
+      if (area !== "local" || !changes.shortcuts) return;
+      changed = true;
+      arrows.configure(changes.shortcuts.newValue || {});
+    });
+    storage.local.get("shortcuts").then(({ shortcuts }) => {
+      if (!changed) arrows.configure(shortcuts || {});
+    }).catch(() => {}); // Keep the defaults if preferences cannot be read.
+  }
 
   // ─── Player Controls ───────────────────────────────────────────────
 
@@ -487,7 +491,7 @@
         if (romanized) searchQuery = romanized;
       } catch (e) {
         // Fallback: use raw query if API fails
-        console.warn("[YT Music Shortcuts] Transliteration failed, using raw:", e);
+        console.warn("[YTPlay] Transliteration failed, using raw:", e);
       }
     }
 
@@ -495,7 +499,7 @@
   }
 
   /**
-   * Uses Google Translate API (free tier) to transliterate Devanagari → Roman.
+   * Requests Roman transliteration of Devanagari text from Google Translate.
    * This gives proper results: "बैड बनी" → "bad bunny", "सनम रे" → "sanam re"
    */
   async function transliterateViaGoogle(text) {
@@ -569,29 +573,10 @@
 
       const key = event.key;
 
-      if (key === "ArrowRight" && !event.shiftKey) {
+      if ((key === "ArrowRight" || key === "ArrowLeft") && !event.shiftKey) {
         event.stopPropagation();
         event.preventDefault();
-        const now = Date.now();
-        if (now - lastRightTime < DOUBLE_TAP_WINDOW_MS) {
-          clearTimeout(rightTimer); lastRightTime = 0; nextTrack();
-        } else {
-          lastRightTime = now;
-          rightTimer = setTimeout(() => { seekForward(SEEK_SECONDS); lastRightTime = 0; }, DOUBLE_TAP_WINDOW_MS);
-        }
-        return;
-      }
-
-      if (key === "ArrowLeft" && !event.shiftKey) {
-        event.stopPropagation();
-        event.preventDefault();
-        const now = Date.now();
-        if (now - lastLeftTime < DOUBLE_TAP_WINDOW_MS) {
-          clearTimeout(leftTimer); lastLeftTime = 0; previousTrack();
-        } else {
-          lastLeftTime = now;
-          leftTimer = setTimeout(() => { seekBackward(SEEK_SECONDS); lastLeftTime = 0; }, DOUBLE_TAP_WINDOW_MS);
-        }
+        arrows.press(key === "ArrowRight" ? 1 : -1);
         return;
       }
 
@@ -673,11 +658,11 @@
   });
   observer.observe(document.body, { childList: true, subtree: true });
 
-  // ─── Spotify-like Synced Lyrics (LRCLIB) v8.0 ────────────────────────
+  // ─── Synced Lyrics (LRCLIB) ────────────────────────
 
   (function initLyrics() {
     /**
-     * ARCHITECTURE v8.0 — "Track identity + media-session epochs"
+     * Track identity, media-session epochs, and the player clock
      *
      * Key principles:
      * - Read videoId/title/artist from the same selected queue item
@@ -685,7 +670,7 @@
      * - Treat Song ↔ Video as a media transition even when the track is unchanged
      * - Hook replacement <video> and <audio> elements throughout SPA navigation
      * - Generation counter discards stale async work
-     * - NEVER pause or interfere with playback
+     * - Highlighting never seeks; a verified line click requests a seek
      */
 
     const core = globalThis.YTPlayLyricsCore;
@@ -720,6 +705,7 @@
     let activeTrack = null;
     let candidateTrack = null;
     let candidateSince = 0;
+    let handoffSince = null;
     let loadGeneration = 0;
     let loadingTrackKey = "";
     let renderedTrackKey = "";
@@ -1124,6 +1110,28 @@
       )).find(isVisibleLyricsPanel);
     }
 
+    function readPlayerClock(media) {
+      const attr = "data-ytplay-clock";
+      media.removeAttribute(attr);
+      media.dispatchEvent(new Event("ytplay:read-clock", { bubbles: true }));
+      const raw = media.getAttribute(attr);
+      media.removeAttribute(attr);
+      try { return JSON.parse(raw); } catch (_) { return null; }
+    }
+
+    function confirmedClock(media, track) {
+      const state = readPlayerClock(media);
+      if (!state || (state.id !== track.playbackVideoId && state.id !== track.mediaKey)) return null;
+      // On handoff even the new video ID can appear before the old clock
+      // resets. Never use that trailing position to select the new last line.
+      if (handoffSince !== null) {
+        const elapsed = (performance.now() - handoffSince) / 1000;
+        if (state.time > 3 + elapsed * Math.max(1, media.playbackRate || 1)) return null;
+        handoffSince = null;
+      }
+      return state;
+    }
+
     function canUseRenderedSession(renderTrackKey, mediaKey, generation, media) {
       const session = mediaGate.session;
       return activeTrack?.key === renderTrackKey && mediaGate.isCurrent(
@@ -1196,6 +1204,10 @@
 
             const media = getMedia();
             if (!media) return;
+            const snapshot = getTrackSnapshot();
+            if (snapshot?.key !== trackKey) return;
+            const clock = confirmedClock(media, snapshot);
+            if (!clock || item.time >= clock.duration) return;
             if (!canUseRenderedSession(trackKey, mediaKey, thisGen, media)) {
               // A ready stream can beat its final metadata/lyrics render. Try
               // the same guarded confirmation used by automatic syncing.
@@ -1204,11 +1216,9 @@
             if (!canUseRenderedSession(trackKey, mediaKey, thisGen, media)) return;
 
             ignoreBackwardJumpUntil = Date.now() + 1000;
-            const lastSeekTime = Number.isFinite(media.duration)
-              ? Math.max(0, media.duration - 0.05)
-              : item.time;
-            media.currentTime = Math.max(0, Math.min(item.time, lastSeekTime));
-            if (media.paused) media.play().catch(() => {});
+            media.dispatchEvent(new CustomEvent("ytplay:seek-line", {
+              bubbles: true, detail: JSON.stringify({ id: clock.id, time: item.time }),
+            }));
           }, true);
           overlay.appendChild(div);
           nextLineEls.push(div);
@@ -1505,6 +1515,7 @@
       const metadataIdentity = getMetadataIdentity(track.title, track.artist);
       const metadataChanged = Boolean(previousTrack && previousMetadataIdentity !== metadataIdentity);
 
+      if (previousTrack && mediaChanged) handoffSince = performance.now();
       activeTrack = track;
       if (mediaChanged) {
         mediaGate.expectTrack(track.mediaKey);
@@ -1602,7 +1613,12 @@
         media
       )) return;
 
-      const currentTime = media.currentTime;
+      const clock = confirmedClock(media, activeTrack);
+      if (!clock) {
+        if (activeLine !== -1) resetHighlight();
+        return;
+      }
+      const currentTime = clock.time;
       let index = -1;
       for (let i = timings.length - 1; i >= 0; i--) {
         if (currentTime >= timings[i]) { index = i; break; }
@@ -1647,11 +1663,12 @@
 
       // On some automatic advances YouTube reuses its media node and does not
       // emit a dependable ready event after the new metadata settles. Recover
-      // only for a newly accepted track in this exact epoch; the previous song
+      // only for a newly accepted track or its explicitly reserved epoch; the previous song
       // can never use this path, which preserves stale-click protection.
       if (!claimed
         && acceptedChangedTrackKey === activeTrack.key
-        && acceptedChangedTrackEpoch === mediaGate.epoch
+        && (acceptedChangedTrackEpoch === mediaGate.epoch
+          || (mediaGate.reservedEpoch === mediaGate.epoch && mediaGate.reservedTrackKey === activeTrack.mediaKey))
         && candidateTrack?.key === activeTrack.key
         && now - candidateSince >= TRACK_STABLE_MS
         && media.readyState >= 2
@@ -1662,6 +1679,16 @@
         }
         mediaGate.reserveCurrentTrack(activeTrack.mediaKey);
         claimed = mediaGate.claimTrack(activeTrack.mediaKey, now, false);
+      }
+
+      if (!claimed && candidateTrack?.key === activeTrack.key
+        && now - candidateSince >= MEDIA_SETTLE_MS && media.readyState >= 2
+        && getTrackSnapshot()?.key === activeTrack.key) {
+        const playingId = confirmedClock(media, activeTrack)?.id;
+        const expectedId = playingId === activeTrack.mediaKey ? activeTrack.mediaKey : activeTrack.playbackVideoId;
+        if (mediaGate.reconcilePlayingTrack(activeTrack.mediaKey, expectedId, playingId, getMediaToken(media), now)) {
+          claimed = mediaGate.claimTrack(activeTrack.mediaKey, now);
+        }
       }
 
       if (!claimed) {
@@ -1824,5 +1851,5 @@
 
   })();
 
-  console.log("[YTPlay] v3.0.3 loaded ✓");
+  console.log("[YTPlay] loaded ✓");
 })();

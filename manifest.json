@@ -1,23 +1,49 @@
 {
   "manifest_version": 3,
   "name": "YTPlay",
-  "description": "Keyboard shortcuts, voice search, and synced lyrics for YouTube Music, with Song and Video support.",
-  "version": "3.0.3",
-  "permissions": [],
+  "description": "Adjustable arrow-key seeking, optional double-tap track switching, synced lyrics, and multilingual voice search for YouTube Music.",
+  "version": "3.1.0",
+  "permissions": [
+    "storage"
+  ],
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://lrclib.net/*"
   ],
   "content_scripts": [
     {
-      "matches": ["*://music.youtube.com/*"],
-      "js": ["lyrics-core.js", "content.js"],
+      "matches": [
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "shortcuts.js",
+        "lyrics-core.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "player-identity.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
     }
   ],
   "icons": {
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
+  },
+  "options_ui": {
+    "page": "options/index.html",
+    "open_in_tab": false
+  },
+  "action": {
+    "default_popup": "options/index.html",
+    "default_title": "YTPlay playback shortcuts"
   }
 }

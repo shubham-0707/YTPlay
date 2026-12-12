@@ -280,3 +280,28 @@ test('supports short lyrics, repeated timestamps and whole-second tags in playba
   ]);
   assert.deepEqual(parseLRC('plain text without timestamps'), []);
 });
+
+for (const manual of [false, true]) {
+  test(`${manual ? 'Next' : 'auto-advance'} recovers B on a reused ready player with no load event`, () => {
+    const gate = new MediaSessionGate(100);
+    const { media, session: old } = confirmInitialTrack(gate);
+    const token = gate.token;
+    if (manual) gate.requireTransition(10);
+    gate.expectTrack(TRACK_B);
+    for (const id of [null, 'playing-A']) {
+      assert.equal(gate.reconcilePlayingTrack(TRACK_B, 'playing-B', id, token, 1000), false);
+    }
+    assert.equal(gate.confirm(TRACK_B, media, 2, 1000), null);
+    assert.ok(gate.reconcilePlayingTrack(TRACK_B, 'playing-B', 'playing-B', token, 1000));
+    const current = gate.confirm(TRACK_B, media, 2, 1100);
+    assert.ok(gate.isCurrent(current, TRACK_B, media, 2, token));
+    assert.equal(gate.isCurrent(old, TRACK_A, media, 1, token), false);
+  });
+}
+
+test('player ID recovery cannot consume an outstanding skip for the old song', () => {
+  const gate = new MediaSessionGate(100);
+  confirmInitialTrack(gate);
+  gate.requireTransition(1);
+  assert.equal(gate.reconcilePlayingTrack(TRACK_A, 'A', 'A', gate.token, 500), false);
+});

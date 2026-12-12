@@ -243,6 +243,21 @@
       return true;
     }
 
+    // A verified playing ID supplies the missing boundary on a reused stream.
+    // Never let an unchanged ID consume a pending skip or post-ad boundary.
+    reconcilePlayingTrack(trackKey, playbackId, playingId, token, now = Date.now()) {
+      if (!trackKey || trackKey !== this.expectedTrackKey || !playingId
+        || playingId !== playbackId || !token || token !== this.token
+        || now < this.notBefore) return false;
+      if (this.requiredEpoch > this.epoch) {
+        if (this.waitingTrackKey !== trackKey || this.assignedTrackKey === trackKey
+          || this.requiredEpoch !== this.epoch + 1) return false;
+        this.beginTransition(token, now);
+      }
+      this.markReady(token, now);
+      return this.reserveCurrentTrack(trackKey);
+    }
+
     canConfirm(trackKey, now = Date.now(), blocked = false) {
       return !blocked
         && Boolean(trackKey)

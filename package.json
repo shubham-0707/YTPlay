@@ -1,8 +1,10 @@
 {
   "name": "ytplay",
-  "version": "3.0.3",
+  "version": "3.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test"
-  }
+    "test": "node --test",
+    "package:store": "python3 scripts/package-extension.py"
+  },
+  "description": "Configurable playback shortcuts, synced lyrics, and multilingual voice search for YouTube Music."
 }

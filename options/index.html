@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YTPlay · Playback shortcuts</title>
+  <link rel="stylesheet" href="settings.css">
+  <script defer src="../shortcuts.js"></script>
+  <script defer src="settings.js"></script>
+</head>
+<body>
+  <main>
+    <header><img src="../icon48.png" alt="" width="28" height="28"><strong>YTPlay</strong><span>for YouTube Music</span></header>
+    <h1>Playback shortcuts</h1>
+    <form><fieldset disabled>
+      <div class="setting seek">
+        <div class="row">
+          <label for="distance">Seek distance</label>
+          <div class="value"><input type="number" id="distance" min="1" max="60" step="1" required aria-describedby="seek-help"><span aria-hidden="true">sec</span></div>
+        </div>
+        <p id="seek-help">Seconds to move with each left or right arrow press.</p>
+        <input id="slider" type="range" min="1" max="60" step="1" value="10" aria-label="Seek distance in seconds">
+        <div class="limits" aria-hidden="true"><span>1 sec</span><span>60 sec</span></div>
+      </div>
+      <div class="setting row switch-row">
+        <div><label for="double">Double-tap to change tracks</label><p id="hint">Turn off to seek with every tap.</p></div>
+        <input id="double" type="checkbox" role="switch" aria-describedby="hint">
+      </div>
+      <footer><p id="status" role="status"></p><button type="submit">Save settings</button></footer>
+    </fieldset></form>
+  </main>
+</body>
+</html>

@@ -1,94 +1,70 @@
 # YTPlay 🎵
 
-YTPlay adds synced lyrics, keyboard shortcuts, and multilingual voice search to YouTube Music’s web player.
+YTPlay is a Chrome extension for the [YouTube Music web player](https://music.youtube.com). Seek with the arrow keys without focusing the progress bar, follow lyrics as a song plays, or press **M** to search by voice.
 
-## Features
+## Playback shortcuts
 
-### Keyboard Shortcuts (work without clicking the player first)
+**New in 3.1.0:** You can choose how far each arrow press seeks and, independently, whether a double-tap changes tracks. The defaults are unchanged: **10 seconds** per press and **double-tap track switching on**.
 
-| Key | Single Press | Double Press |
-|-----|-------------|--------------|
-| → Right Arrow | Skip forward 10s | Next song |
-| ← Left Arrow | Rewind 10s | Previous song |
-| ↑ Up Arrow | Volume up 5% | — |
-| ↓ Down Arrow | Volume down 5% | — |
-| M | Open voice search | — |
+| Key | Action |
+| --- | --- |
+| → / ← | Seek forward / backward by the configured distance (1–60 whole seconds). |
+| → → / ← ← | Next / previous track when double-tap is on. When off, each tap seeks immediately instead. |
+| ↑ / ↓ | Raise / lower the volume by 5 percentage points. |
+| M | Open voice search. |
 
-### Voice Search
+**For precise 5-second seeking:** Click the **YTPlay** extension icon, set **Seek distance** to **5 sec** using the slider or number field, turn off **Double-tap to change tracks**, and click **Save settings**. Three quick right-arrow taps now seek forward 15 seconds instead of changing songs. You can also reach this panel through **Extension options**. Saving applies the change to open YouTube Music tabs; no refresh is needed.
 
-YouTube Music's website doesn't have voice search (the mobile app does, but not the web). YTPlay adds it.
+![YTPlay settings with a five-second seek distance and double-tap track switching turned off](docs/playback-shortcuts.png)
 
-- Press **M** or click the mic icon next to the search bar
-- Speak any song, artist, or album name
-- Auto-searches after 1 second of silence
-- Pauses the current song while listening (so the mic doesn't pick up music)
+## Lyrics
 
-### Synced Lyrics
+Expand the player and open **Lyrics**, even if the song is already playing. When LRCLIB has timed lyrics, YTPlay highlights and scrolls to the current line. Click a line to seek to its timestamp.
 
-Play a song, expand the player, and open **Lyrics**. When LRCLIB has timestamps for the track, YTPlay highlights the current line and scrolls as the song plays. Click a line to jump to it. When you skip a song or switch between **Song** and **Video**, YTPlay checks that the lyrics belong to the current stream before enabling seeking.
+When a song changes, YTPlay checks the player’s video ID and playback clock before using the new lyrics. If it can’t confirm the track, it waits rather than seeking on the wrong song. A timestamp outside the recording is ignored, not moved to the end. If LRCLIB has only plain text, you can read it without highlighting; if there’s no match, YouTube Music’s native lyrics remain available when provided.
 
-**What changed in 3.0.3:** You can open Lyrics halfway through a song without restarting it. If LRCLIB has only plain text, you can read the lyrics without highlighting. If the lookup fails or finds no match, YTPlay leaves YouTube Music’s own lyrics and expand control alone. Not every song has lyrics or timestamps.
+## Voice search
 
-### Multilingual Support
+Press **M** or click the microphone next to the search bar, then say a song, artist, or album. YTPlay pauses playback while listening. Voice search needs microphone access and a browser with speech recognition support.
 
-- **Hinglish mode** (default): Recognizes Hindi/Hinglish and transliterates to Roman script for clean search history
-- **English mode**: For English and foreign language songs (Spanish, Korean, etc.)
-- Toggle with **Space** key while mic is open
-- Switch between 10 languages with **Tab** key
-- Your preference persists across sessions
+While the microphone is open:
 
-### Supported Languages
+- **Tab** cycles the recognition language: Hindi, English, Spanish, Korean, Japanese, French, Arabic, Portuguese, German, or Chinese.
+- **Space** toggles Hinglish output. It’s on by default: if the recognized query contains Devanagari, YTPlay requests Roman transliteration before searching. If that request fails, it uses the original text.
+- **Esc** cancels voice search.
 
-Hindi, English, Spanish, Korean, Japanese, French, Arabic, Portuguese, German, Chinese
+## Install or test an unpacked build
 
-## Installation
+1. Clone the repository or extract the extension ZIP.
+2. In Chrome, open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the folder containing `manifest.json`.
+4. Open YouTube Music, or refresh an already-open tab. After replacing the unpacked files with a new build, click **Reload** on YTPlay’s extension card and refresh the music tab once.
 
-1. Clone this repo or download as ZIP
-2. Open Chrome → `chrome://extensions`
-3. Enable **Developer mode** (toggle in top-right)
-4. Click **"Load unpacked"**
-5. If you downloaded a ZIP, extract it first. Select the folder containing `manifest.json`.
-6. Open [YouTube Music](https://music.youtube.com), or refresh an already-open tab. For future unpacked updates, click **Reload** on the YTPlay extension card and refresh the music tab again.
+## Permissions and data
 
-## Testing
+- **Storage:** Seek distance and double-tap behavior are saved locally in the Chrome profile (`chrome.storage.local`), not synced between devices. The Hinglish toggle is stored separately in YouTube Music’s `localStorage`.
+- **Lyrics:** YTPlay sends the track title and artist to `lrclib.net` to find lyrics. The player identity and clock used for highlighting and seeking are read on the page.
+- **Voice search:** Recognition uses the browser’s Web Speech API. When Hinglish transliteration is needed, the recognized text is sent to `translate.googleapis.com`. The resulting search runs on YouTube Music.
 
-Run `npm test` from the project root (no dependency installation required). For a playback smoke test, open **Lyrics** about 20 seconds into a song with timed lyrics, click an earlier line, then skip to the next track. The highlight should start at the current position, the click should seek to the selected line, and the previous song’s lyrics should not control the new track.
+## Test and package
 
-## How It Works
+From the repository root, with Node.js (CI uses 24), npm, and Python 3.8+:
 
-- Runs as a content script on `music.youtube.com`
-- Captures keyboard events in the DOM capture phase — no need to click the player bar first
-- Uses Chrome's Web Speech API for voice recognition
-- Transliterates Devanagari to Roman via Google Translate API (free tier)
-- Injects a mic icon next to the search bar for mouse users
-- Associates each lyric render with the current song and media-source lifecycle so stale lyrics cannot seek a new stream
-- Supports YouTube Music's current shared `<video>` player as well as `<audio>` elements if the site uses one
-- Uses `localStorage` to persist language preferences
+```sh
+npm test               # Run the Node tests; no npm install required
+npm run package:store  # Build dist/YTPlay-<manifest version>.zip
+```
 
-## Compatibility
+For a playback smoke test, save a 5-second seek distance with double-tap off and tap each arrow several times. Then open Lyrics on a song with timestamps, let it advance to the next song, and try a manual skip. Check that the **audio position** does not jump on its own and that clicking an in-range lyric seeks within the current song.
 
-- **Browsers**: Chrome, Edge, Brave, Opera, Vivaldi (any Chromium-based browser)
-- **OS**: Windows, macOS, Linux
-- **Manifest**: V3 (latest Chrome extension standard)
+The [GitHub Actions workflow](.github/workflows/store-zip.yml) is configured to run the tests and package the ZIP on pushes to `main` or via **Run workflow**. Download the ZIP from the successful run’s **Artifacts** section. For a new release, keep `version` in `manifest.json` and `package.json` in sync. **Packaging does not upload to or publish on the Chrome Web Store.**
 
-## Tech Stack
+### Verify a GitHub build
 
-- Vanilla JavaScript (zero dependencies)
-- Chrome Extension Manifest V3
-- Web Speech API
-- LRCLIB lyrics API
-- Google Translate API (free transliteration endpoint)
-
-## Screenshots
-
-*Coming soon — voice search overlay and keyboard controls in action*
-
-## Why I Built This
-
-YouTube Music's web player lacks keyboard shortcuts that work without focusing the player, and has no voice search (unlike the mobile app). I wanted hands-free control — skip songs, adjust volume, and search by voice without touching the mouse.
-
-So I built YTPlay. Now I control everything with keyboard shortcuts and voice commands.
+1. Open **Actions → Build Chrome Web Store ZIP** and select the run for your commit on `main`. To repeat the test without changing code, choose **Run workflow → main**.
+2. Check that the tests, packaging step, and artifact upload all pass. Download `YTPlay-3.1.0.zip` (or the filename matching the manifest version) from **Artifacts**.
+3. Extract the ZIP into a fresh folder and load that folder as an unpacked extension. The manifest belongs at the archive root. Test both a manual skip and an automatic song change before submitting the ZIP yourself.
 
 ## License
 
-MIT
+[MIT](LICENSE)
